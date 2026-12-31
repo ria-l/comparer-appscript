@@ -20,6 +20,9 @@ function doGet() {
     '    select { width: 100%; padding: 8px 10px; font-size: 14px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; }',
     '    .toolbar { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #656d76; flex-wrap: wrap; }',
     '    .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; color: #1a1d21; font-weight: 500; }',
+    '    .save-status { font-size: 12px; font-weight: 500; color: #656d76; }',
+    '    .save-status.ok { color: #137333; }',
+    '    .save-status.err { color: #c5221f; }',
     '    .btn { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: #1a1d21; }',
     '    .btn:hover { background: #f0f2f5; }',
     '    .btn-ghost { margin-left: auto; font-size: 12px; color: #444; }',
@@ -45,9 +48,15 @@ function doGet() {
     '    thead th.label-col { width: 190px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #656d76; font-weight: 600; }',
     '    tbody th.field-label { width: 190px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: #656d76; background: #fcfcfd; }',
     '    tbody tr.diff td { background: #fffdf5; }',
-    '    td { font-size: 15px; white-space: pre-wrap; }',
-    '    td a { color: #1a73e8; text-decoration: none; }',
-    '    td a:hover { text-decoration: underline; }',
+    '    td.cell { font-size: 15px; white-space: pre-wrap; cursor: text; position: relative; transition: background 0.12s; }',
+    '    td.cell:hover { box-shadow: inset 0 0 0 1px #c7d6ee; background: #f8fbff !important; }',
+    '    td.cell.editing { padding: 6px 8px; cursor: default; background: #fff !important; box-shadow: inset 0 0 0 2px #1a73e8; }',
+    '    td.cell textarea { width: 100%; min-height: 36px; padding: 6px 8px; font: inherit; color: inherit; border: none; outline: none; resize: vertical; background: transparent; display: block; }',
+    '    .link-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }',
+    '    .link-row a { color: #1a73e8; text-decoration: none; }',
+    '    .link-row a:hover { text-decoration: underline; }',
+    '    .edit-pill { background: #f0f2f5; border: 1px solid #d0d7de; border-radius: 6px; padding: 1px 7px; font-size: 11px; color: #444; cursor: pointer; }',
+    '    .edit-pill:hover { background: #e3e6ea; }',
     '    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; }',
     '    .badge.yes { background: #e6f4ea; color: #137333; }',
     '    .badge.no { background: #fce8e6; color: #c5221f; }',
@@ -82,14 +91,14 @@ function doGet() {
     '          </div>',
     '        </div>',
     '        <label class="toggle"><input type="checkbox" id="diffOnly"> Differences only</label>',
+    '        <span class="save-status" id="saveStatus">Click any value to edit</span>',
     '        <button type="button" class="btn btn-ghost" id="clearBtn">Reset to 1 place</button>',
     '      </div>',
     '    </div>',
     '  </header>',
     '  <main id="content"><div class="msg">Loading...</div></main>',
     '  <script>',
-    '    var headers = [], rows = [], selectedFeatures = {};',
-    '    var featureCols = [];',
+    '    var headers = [], rows = [], selectedFeatures = {}, featureCols = [];',
     '    var selects = [document.getElementById("p0"), document.getElementById("p1"), document.getElementById("p2")];',
     '    var featDd = document.getElementById("featDd");',
     '    var featBtn = document.getElementById("featBtn");',
@@ -98,8 +107,22 @@ function doGet() {
     '    var featAll = document.getElementById("featAll");',
     '    var featNone = document.getElementById("featNone");',
     '    var diffOnly = document.getElementById("diffOnly");',
+    '    var saveStatus = document.getElementById("saveStatus");',
     '    var clearBtn = document.getElementById("clearBtn");',
     '    var content = document.getElementById("content");',
+    '    var statusTimer = null;',
+    '',
+    '    function setStatus(text, cls) {',
+    '      if (statusTimer) clearTimeout(statusTimer);',
+    '      saveStatus.textContent = text;',
+    '      saveStatus.className = "save-status" + (cls ? " " + cls : "");',
+    '      if (cls === "ok") {',
+    '        statusTimer = setTimeout(function() {',
+    '          saveStatus.textContent = "Click any value to edit";',
+    '          saveStatus.className = "save-status";',
+    '        }, 2500);',
+    '      }',
+    '    }',
     '',
     '    function esc(s) {',
     '      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");',
@@ -108,7 +131,9 @@ function doGet() {
     '    function fmt(v) {',
     '      v = (v || "").trim();',
     '      if (!v) return "<span class=\\"empty\\">&mdash;</span>";',
-    '      if (/^https?:\\/\\//i.test(v)) return "<a href=\\"" + esc(v) + "\\" target=\\"_blank\\" rel=\\"noopener\\">Open link &nearr;</a>";',
+    '      if (/^https?:\\/\\//i.test(v)) {',
+    '        return "<span class=\\"link-row\\"><a href=\\"" + esc(v) + "\\" target=\\"_blank\\" rel=\\"noopener\\">Open link &nearr;</a><button type=\\"button\\" class=\\"edit-pill\\">Edit</button></span>";',
+    '      }',
     '      if (/^(yes|true)$/i.test(v)) return "<span class=\\"badge yes\\">Yes</span>";',
     '      if (/^(no|false)$/i.test(v)) return "<span class=\\"badge no\\">No</span>";',
     '      return esc(v);',
@@ -151,6 +176,52 @@ function doGet() {
     '      }',
     '    }',
     '',
+    '    function startEdit(td) {',
+    '      if (td.classList.contains("editing")) return;',
+    '      var rIdx = Number(td.getAttribute("data-row"));',
+    '      var cIdx = Number(td.getAttribute("data-col"));',
+    '      var current = rows[rIdx].values[cIdx] || "";',
+    '      var originalHeight = Math.max(td.offsetHeight - 12, 36);',
+    '      td.classList.add("editing");',
+    '      td.innerHTML = "<textarea></textarea>";',
+    '      var ta = td.querySelector("textarea");',
+    '      ta.value = current;',
+    '      ta.style.height = originalHeight + "px";',
+    '      ta.focus();',
+    '      ta.setSelectionRange(ta.value.length, ta.value.length);',
+    '      var done = false;',
+    '',
+    '      function finish(save) {',
+    '        if (done) return;',
+    '        done = true;',
+    '        var next = ta.value;',
+    '        td.classList.remove("editing");',
+    '        if (!save || next === current) {',
+    '          td.innerHTML = fmt(current);',
+    '          return;',
+    '        }',
+    '        setStatus("Saving...", "");',
+    '        td.innerHTML = fmt(next);',
+    '        google.script.run',
+    '          .withSuccessHandler(function(res) {',
+    '            rows[rIdx].values[cIdx] = res.displayValue;',
+    '            setStatus("Saved to sheet", "ok");',
+    '            render();',
+    '          })',
+    '          .withFailureHandler(function(err) {',
+    '            td.innerHTML = fmt(current);',
+    '            setStatus(err.message || "Could not save", "err");',
+    '          })',
+    '          .updateCell(rows[rIdx].sheetRow, cIdx + 1, next);',
+    '      }',
+    '',
+    '      ta.onblur = function() { finish(true); };',
+    '      ta.onkeydown = function(e) {',
+    '        if (e.key === "Escape") { e.preventDefault(); finish(false); }',
+    '        else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ta.blur(); }',
+    '      };',
+    '    }',
+    '',
     '    function render() {',
     '      var picked = [];',
     '      for (var s = 0; s < selects.length; s++) {',
@@ -162,26 +233,25 @@ function doGet() {
     '      }',
     '      var html = "<div class=\\"table-wrap\\"><table><thead><tr><th class=\\"label-col\\">Feature</th>";',
     '      for (var p = 0; p < picked.length; p++) {',
-    '        var name = rows[picked[p]][0] || ("Apartment " + (picked[p] + 1));',
+    '        var name = rows[picked[p]].values[0] || ("Apartment " + (picked[p] + 1));',
     '        html += "<th>" + esc(name) + "</th>";',
     '      }',
     '      html += "</tr></thead><tbody>";',
     '',
-    '      var shownCount = 0;',
-    '      var checkedCount = 0;',
+    '      var shownCount = 0, checkedCount = 0;',
     '      for (var i = 0; i < featureCols.length; i++) {',
     '        var c = featureCols[i];',
     '        if (!selectedFeatures[c]) continue;',
     '        checkedCount++;',
     '        var vals = [];',
-    '        for (var k = 0; k < picked.length; k++) vals.push((rows[picked[k]][c] || "").trim());',
+    '        for (var k = 0; k < picked.length; k++) vals.push((rows[picked[k]].values[c] || "").trim());',
     '        var allSame = picked.length > 1 && vals.every(function(v) { return v === vals[0]; });',
     '        if (diffOnly.checked && allSame) continue;',
     '        shownCount++;',
     '        var rowClass = (picked.length > 1 && !allSame) ? " class=\\"diff\\"" : "";',
     '        html += "<tr" + rowClass + "><th class=\\"field-label\\">" + esc(headers[c]) + "</th>";',
     '        for (var j = 0; j < vals.length; j++) {',
-    '          html += "<td>" + fmt(vals[j]) + "</td>";',
+    '          html += "<td class=\\"cell\\" data-row=\\"" + picked[j] + "\\" data-col=\\"" + c + "\\">" + fmt(vals[j]) + "</td>";',
     '        }',
     '        html += "</tr>";',
     '      }',
@@ -193,6 +263,14 @@ function doGet() {
     '      }',
     '      html += "</tbody></table></div>";',
     '      content.innerHTML = html;',
+    '',
+    '      var cells = content.querySelectorAll("td.cell");',
+    '      for (var m = 0; m < cells.length; m++) {',
+    '        cells[m].onclick = function(e) {',
+    '          if (e.target.tagName === "A") return;',
+    '          startEdit(this);',
+    '        };',
+    '      }',
     '    }',
     '',
     '    featBtn.onclick = function(e) {',
@@ -239,7 +317,7 @@ function doGet() {
     '        }',
     '        var opts = "<option value=\\"\\">&mdash; None &mdash;</option>";',
     '        for (var r = 0; r < rows.length; r++) {',
-    '          opts += "<option value=\\"" + r + "\\">" + esc(rows[r][0] || ("Apartment " + (r + 1))) + "</option>";',
+    '          opts += "<option value=\\"" + r + "\\">" + esc(rows[r].values[0] || ("Apartment " + (r + 1))) + "</option>";',
     '        }',
     '        for (var s = 0; s < selects.length; s++) selects[s].innerHTML = opts;',
     '        selects[0].value = "0";',
@@ -262,21 +340,40 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function getData() {
+function getTargetSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
   if (!sheet) throw new Error('Tab "' + SHEET_NAME + '" not found.');
+  return sheet;
+}
 
+function getData() {
+  const sheet = getTargetSheet_();
   const values = sheet.getDataRange().getDisplayValues();
   if (values.length < 2)
     return { tabName: sheet.getName(), headers: [], rows: [] };
 
   const headers = values[0];
-  const rows = values.slice(1).filter(function (r) {
-    return r.some(function (cell) {
-      return cell.trim() !== '';
-    });
-  });
-
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    if (
+      values[i].some(function (cell) {
+        return cell.trim() !== '';
+      })
+    ) {
+      rows.push({ sheetRow: i + 1, values: values[i] });
+    }
+  }
   return { tabName: sheet.getName(), headers: headers, rows: rows };
+}
+
+function updateCell(sheetRow, col, newValue) {
+  const sheet = getTargetSheet_();
+  const range = sheet.getRange(Number(sheetRow), Number(col));
+  if (range.getFormula()) {
+    throw new Error('Cell contains a formula—edit it in Sheets.');
+  }
+  range.setValue(newValue);
+  SpreadsheetApp.flush();
+  return { displayValue: range.getDisplayValue() };
 }
