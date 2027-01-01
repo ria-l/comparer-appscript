@@ -557,7 +557,10 @@ function getTargetSheet_() {
 
 function normalizeRaw_(val, tz) {
   if (val instanceof Date) {
-    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+    const time = Utilities.formatDate(val, tz, 'HH:mm:ss');
+    return time === '00:00:00'
+      ? Utilities.formatDate(val, tz, 'yyyy-MM-dd')
+      : Utilities.formatDate(val, tz, 'yyyy-MM-dd HH:mm:ss');
   }
   return val;
 }
