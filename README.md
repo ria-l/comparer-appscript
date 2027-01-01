@@ -1,13 +1,13 @@
-# Senior Home Comparison Web App
+# Apartment Comparison App
 
-A simple web app built on top of our shared Google Sheet so we can compare up to 3 places side by side. Everything lives in one file (`Code.gs`), and edits made in the app save straight back to the sheet.
-
-Built by Gemini.
+A simple web app built on top of our shared Google Sheet so we can compare up to 3 apartments side by side without scrolling horizontally through tons of columns. Everything lives in one file (`Code.gs`), and edits made in the app save straight back to the sheet.
 
 ## Links
 
-- https://docs.google.com/spreadsheets/d/1vFLHtMi_ZEcssnlv0ccK63clQEw1Ave3Q6cvweShEfg/edit?gid=0#gid=0
-- https://script.google.com/macros/s/AKfycbzRhTB3fdnfwv9x9IxYGkoKa-4erDkQL_6coQskrxlzPx99XRIKkOh1TgvZ9_kGDXhO/exec
+- **Web App:** https://script.google.com/macros/s/AKfycbzRhTB3fdnfwv9x9IxYGkoKa-4erDkQL_6coQskrxlzPx99XRIKkOh1TgvZ9_kGDXhO/exec
+- **Google Sheet:** https://docs.google.com/spreadsheets/d/1vFLHtMi_ZEcssnlv0ccK63clQEw1Ave3Q6cvweShEfg/edit?gid=0#gid=0
+- **Apps Script Project:** https://script.google.com/u/0/home/projects/1I-gWaJNWYk76_YEIVZxBlyOmUPm_t48DIt7fng_nQ2BWqYXVhP1NlDVo/edit
+- **GitHub Repo:** https://github.com/ria-l/comparer-appscript
 
 ## What It Does
 
@@ -19,7 +19,7 @@ Built by Gemini.
   - Press **Shift + Enter** for a new line.
   - Press **Esc** to cancel.
 - **Won't break formulas:** Formula cells can't be overwritten from the app; edit those directly in the sheet.
-- **Clickable links & badges:** URLs turn into links (with a separate **Edit** button), and `Yes`/`No` values show as colored badges.
+- **Clickable links & badges:** URLs display as clickable links (with a separate **Edit** button beside them), and `Yes`/`No` values show as colored badges.
 
 ## Sheet Layout
 
@@ -45,7 +45,7 @@ Only one tab (`Sheet1`) is needed:
 ## Sharing with Family
 
 - **Google Sheet:** Click **Share** and add everyone's email as **Editor**.
-- **Web App:** Send them the `/exec` link. Since it runs as **Me**, everyone can open and edit right away without clicking through Google's permission warnings. Keep the link within the family—anyone with it can edit the sheet through the app.
+- **Web App:** Send them the `/exec` link above. Since it runs as **Me**, everyone can open and edit right away without clicking through Google's permission warnings. Keep the link within the family—anyone with it can edit the sheet through the app.
 
 ## Updating Later
 
